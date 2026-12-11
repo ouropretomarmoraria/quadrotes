@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quadrotes</title>
+<meta name="theme-color" content="#26292c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Quadrotes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: prático, de chão de fábrica; claro para quem está no pátio com o celular.
+   IDEA: a etiqueta pintada à mão na peça de pedra; cada quadrote é um cartão com seu código em destaque.
+   PICTURE: a própria lista de peças, com foto ou amostra de cor, e o buscador de "peça que serve".
+   COLOUR and TYPE: cinza-pedra, grafite e laranja de marcador; Barlow Condensed nos códigos e números, Barlow no texto.
+   LAYOUT: coluna única no celular; resumo, buscador, filtros e lista; ficha da peça abre por cima. */
+:root{color-scheme:light dark;--bg:light-dark(#e9e7e3,#17191b);--card:light-dark(#fff,#22262a);--ink:light-dark(#1d2124,#eceae6);--mut:light-dark(#62686d,#9aa1a6);--line:light-dark(#d4d1cb,#353a3f);--acc:light-dark(#d9530b,#ff7a2e);--accInk:#fff;--ok:light-dark(#1f7a4a,#5fcf92);--warn:light-dark(#9a6a00,#f0c24a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num,.code{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;letter-spacing:.01em}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,14px) 60px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:#26292c;color:#f1efeb;padding:22px max(4vw,14px) 20px}
+header .in{max-width:1100px;margin:0 auto;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end;justify-content:space-between}
+h1{margin:0;font-size:clamp(34px,6vw,48px);line-height:1.05}
+h1 span{color:#ff7a2e}
+header p{margin:2px 0 0;color:#b9bdc0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:#3a3e42;border-radius:10px;overflow:hidden;width:min(100%,560px)}
+.stats div{background:#2f3337;padding:10px 12px}
+.stats .num{font-size:clamp(22px,4vw,30px);line-height:1.1;white-space:nowrap;display:block}
+.stats small{color:#b9bdc0;font-size:13px}
+
+</style>
+<header><div class="in">
+  <div><h1>Quadrotes<span>.</span></h1><p>Estoque de sobras de chapa — achar, reservar e aproveitar</p></div>
+  <div class="stats" aria-live="polite">
+    <div><span class="num" id="sN">–</span><small>disponíveis</small></div>
+    <div><span class="num" id="sV">–</span><small>valor parado</small></div>
+    <div><span class="num" id="sR">–</span><small>reservados</small></div>
+  </div>
+</div></header>
+
+<style>
+.find{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:18px 0 14px;border-left:6px solid var(--acc)}
+.find h2{margin:0 0 4px;font-size:24px}
+.find p{margin:0 0 12px;color:var(--mut);font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut);font-weight:500}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:10px 11px;min-height:44px;width:100%}
+.sm{width:110px}.md{width:180px}
+.x{font-family:"Barlow Condensed";font-size:24px;padding-bottom:6px;color:var(--mut)}
+.btn{min-height:44px;padding:0 16px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+.btn.danger{color:#c62f2f;border-color:#e0a3a3}
+.btn.danger.sure{background:#c62f2f;color:#fff;border-color:#c62f2f}
+</style>
+<main class="wrap">
+<section class="find" aria-labelledby="fh">
+  <h2 id="fh">Tem quadrote que serve?</h2>
+  <p>Digite a medida da peça do serviço. A lista mostra só os quadrotes disponíveis que comportam o corte, do menor para o maior (menos desperdício primeiro).</p>
+  <div class="row">
+    <label>Comprimento (cm)<input id="nA" class="sm" inputmode="decimal" placeholder="ex.: 90"></label>
+    <span class="x">×</span>
+    <label>Largura (cm)<input id="nB" class="sm" inputmode="decimal" placeholder="ex.: 50"></label>
+    <label>Material<select id="nMat" class="md"><option value="">Qualquer</option></select></label>
+    <label>Espessura<select id="nEsp" class="sm"><option value="">Qualquer</option></select></label>
+    <button class="btn" id="nClear" type="button">Limpar</button>
+  </div>
+</section>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
+.bar .q{flex:1 1 220px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:40px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.note{padding:14px 16px;border-radius:12px;background:var(--card);border:1px dashed var(--line);color:var(--mut)}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.card{display:flex;gap:12px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;width:100%;color:inherit}
+.card:hover{border-color:var(--acc)}
+.ph{flex:none;width:92px;height:92px;border-radius:10px;background:var(--bg) center/cover;display:grid;place-items:center;color:var(--mut);font-size:12px;border:1px solid var(--line)}
+.info{flex:1;display:flex;flex-direction:column;gap:2px}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.code{font-size:22px;line-height:1.1;background:var(--acc);color:#fff;padding:1px 8px;border-radius:5px;transform:rotate(-1.5deg);display:inline-block}
+.pill{font-size:13px;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.p-disponivel{background:light-dark(#dff3e7,#1d3b2a);color:var(--ok)}
+.p-reservado{background:light-dark(#fbefcf,#3b321a);color:var(--warn)}
+.p-usado{background:var(--bg);color:var(--mut)}
+.mat{font-weight:600}
+.dim{font-family:"Barlow Condensed";font-size:21px;line-height:1.2}
+.meta{color:var(--mut);font-size:14px}
+.fit{color:var(--ok);font-size:14px;font-weight:600}
+.foot{margin:24px 0 0;color:var(--mut);font-size:14px}
+.link{background:none;border:0;padding:0;color:var(--acc);font-weight:600;text-decoration:underline;font-size:14px}
+.login{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
+.login.on{display:flex}
+.login form{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--acc);border-radius:14px;padding:22px;width:min(100%,380px);display:flex;flex-direction:column;gap:12px}
+.login h2{margin:0;font-size:30px}.login p{margin:0;color:var(--mut)}
+</style>
+<div class="bar">
+  <input class="q" id="q" type="search" placeholder="Buscar código, cor, material, local, obra…" aria-label="Buscar">
+  <div class="chips" id="chips">
+    <button class="chip" data-s="disponivel" aria-pressed="true">Disponíveis</button>
+    <button class="chip" data-s="reservado" aria-pressed="false">Reservados</button>
+    <button class="chip" data-s="usado" aria-pressed="false">Usados</button>
+    <button class="chip" data-s="" aria-pressed="false">Todos</button>
+  </div>
+  <button class="btn" id="refresh" type="button">Atualizar</button>
+  <button class="btn pri" id="add" type="button">+ Novo quadrote</button>
+</div>
+<p class="note" id="status">Carregando o estoque…</p>
+<div class="list" id="list"></div>
+<p class="foot"><span id="sync"></span> · <button type="button" class="link" id="logout">Trocar senha</button></p>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(10,12,14,.55);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.ov.on{display:flex}
+.sheet{background:var(--card);width:min(100%,640px);max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px 24px}
+@media(min-width:700px){.ov{align-items:center}.sheet{border-radius:18px}}
+.sheet h2{margin:0 0 12px;font-size:28px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.full{grid-column:1/-1}
+.photo{display:flex;gap:12px;align-items:center}
+.photo .ph{width:110px;height:110px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;justify-content:space-between}
+.acts div{display:flex;gap:10px;flex-wrap:wrap}
+.err{color:#c62f2f;font-size:14px;min-height:20px;margin:8px 0 0}
+.area{font-family:"Barlow Condensed";font-size:20px;margin:0}
+.lhelp{display:flex;gap:12px;align-items:center;background:var(--bg);border-radius:10px;padding:10px}
+.lhelp svg{flex:none;width:130px;color:var(--ink);font:13px Barlow,sans-serif}
+.lhelp svg text{fill:currentColor}
+.lhelp p,.hint{margin:0;font-size:14px;color:var(--mut)}
+.hint{background:var(--bg);border-radius:10px;padding:10px}
+</style>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="fTitle">
+ <form class="sheet" id="form" novalidate>
+  <h2 id="fTitle">Novo quadrote</h2>
+  <div class="grid">
+    <label>Código<input id="fCod" required></label>
+    <label>Situação<select id="fSit"><option value="disponivel">Disponível</option><option value="reservado">Reservado</option><option value="usado">Usado</option></select></label>
+    <label>Material<input id="fMat" list="dlMat" placeholder="Ultracompacto"></label>
+    <label>Cor / nome<input id="fCor" placeholder="ex.: branco com veio"></label>
+    <label>Marca<input id="fMarca" list="dlMarca" placeholder="ex.: Dekton"></label>
+    <label>Espessura (mm)<input id="fEsp" inputmode="decimal" placeholder="12"></label>
+    <label class="full">Formato<select id="fForm"><option value="ret">Retangular</option><option value="L">Em L</option><option value="irr">Irregular (quebrado, com recorte…)</option></select></label>
+    <div class="full lhelp" id="lHelp">
+      <svg viewBox="0 0 175 140" aria-hidden="true"><path d="M30 20h130v34H64v80H30z" fill="none" stroke="currentColor" stroke-width="2"/><g fill="var(--acc)" font-weight="700"><text x="95" y="14" text-anchor="middle">A</text><text x="18" y="82" text-anchor="middle">B</text><text x="166" y="42">1</text><text x="47" y="128" text-anchor="middle">2</text></g></svg>
+      <p><b>A</b> = comprimento total · <b>1</b> = largura desse lado<br><b>B</b> = altura total · <b>2</b> = largura desse lado</p>
+    </div>
+    <p class="full hint" id="irrHelp">Meça o <b>maior retângulo inteiro</b> que dá para tirar da peça. É ele que conta na busca; a foto mostra o restante.</p>
+    <label><span id="lComp">Comprimento (cm)</span><input id="fComp" inputmode="decimal" required></label>
+    <label><span id="lLarg">Largura (cm)</span><input id="fLarg" inputmode="decimal" required></label>
+    <label class="l2">B – altura total (cm)<input id="fComp2" inputmode="decimal"></label>
+    <label class="l2">2 – largura do lado B (cm)<input id="fLarg2" inputmode="decimal"></label>
+    <p class="full area" id="fArea"></p>
+    <label>Onde está<input id="fLocal" list="dlLocal" placeholder="ex.: cavalete 2"></label>
+    <label>Custo do m² (R$)<input id="fCusto" inputmode="decimal" placeholder="opcional"></label>
+    <label class="full">Obra / cliente (se reservado ou usado)<input id="fObra"></label>
+    <label class="full">Observação<textarea id="fObs" rows="2" placeholder="ex.: quina lascada, tem um furo"></textarea></label>
+    <div class="full photo" id="photoBox">
+      <div class="ph" id="fPh">sem foto</div>
+      <label>Foto da peça<input id="fFile" type="file" accept="image/*"></label>
+    </div>
+  </div>
+  <p class="err" id="fErr"></p>
+  <div class="acts">
+    <button class="btn danger" id="fDel" type="button">Excluir</button>
+    <div><button class="btn" id="fCancel" type="button">Cancelar</button><button class="btn pri" id="fSave" type="submit">Salvar</button></div>
+  </div>
+ </form>
+</div>
+<div class="login" id="login"><form id="lForm">
+  <h2>Quadrotes<span style="color:var(--acc)">.</span></h2>
+  <p>Digite a senha da marmoraria. Ela fica guardada neste aparelho.</p>
+  <label>Senha<input id="lPass" type="password" autocomplete="current-password" required></label>
+  <button class="btn pri" type="submit" id="lBtn">Entrar</button>
+  <p class="err" id="lErr"></p>
+</form></div>
+<datalist id="dlMat"></datalist><datalist id="dlMarca"></datalist><datalist id="dlLocal"></datalist>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v??'').trim().replace(',','.'));return isFinite(n)?n:null};
+const fmt=(n,d=2)=>n.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+// L: comp = comprimento total (A), larg = largura da perna A, comp2 = altura total (B), larg2 = largura da perna B
+function rects(p){const c=p.comp||0,l=p.larg||0;if(p.formato==='L')return [[c,l],[p.larg2||0,p.comp2||0]];return [[c,l]]}
+const area=p=>{if(p.formato==='L'){const c=p.comp||0,l=p.larg||0,b=p.comp2||0,w=p.larg2||0;return (c*l+w*Math.max(0,b-l))/10000}return (p.comp||0)*(p.larg||0)/10000};
+const SIT={disponivel:'Disponível',reservado:'Reservado',usado:'Usado'};
+const API='https://script.google.com/macros/s/AKfycbzVyvuRGwt3NY4fi6V7ehm8uMvvxpiIQmx3aFs9lM1VT6CKShomoqSAXV399JjRBXt4WQ/exec';
+let items=[],loaded=false,filt='disponivel',editId=null,newPhoto=null,busy=false;
+const NUMS=['esp','comp','larg','comp2','larg2','custoM2','criadoEm','atualizadoEm'];
+function senha(){try{return localStorage.getItem('qSenha')||''}catch{return ''}}
+function setSenha(v){try{v?localStorage.setItem('qSenha',v):localStorage.removeItem('qSenha')}catch{}}
+function norm(o){const p={...o};for(const k of NUMS)p[k]=num(p[k]);for(const k in p)if(p[k]==='')p[k]=null;p.id=String(p.id);p._id=p.id;return p}
+async function apiGet(pw){const r=await fetch(API+'?senha='+encodeURIComponent(pw)+'&t='+Date.now());return r.json()}
+async function apiPost(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,senha:senha()})});return r.json()}
+function blobToB64(b){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(b)})}
+
+const fitR=(c,l,a,b)=>(c>=a&&l>=b)||(c>=b&&l>=a);
+function fits(p,a,b){if(!a||!b)return true;return rects(p).some(([c,l])=>fitR(c,l,a,b))}
+// melhor encaixe: retângulo que comporta o corte com a maior sobra útil
+function bestFit(p,a,b){let best=null;for(const [c,l] of rects(p)){for(const [x,y] of [[a,b],[b,a]]){if(c>=x&&l>=y){
+  const o1=[c-x,l],o2=[c,l-y];const left=(o1[0]*o1[1]>=o2[0]*o2[1])?o1:o2;const sc=c*l;
+  if(!best||sc<best.sc)best={c,l,left,sc}}}}return best}
+const rr=(c,l)=>`${fmt(Math.max(c||0,l||0),0)} × ${fmt(Math.min(c||0,l||0),0)}`;
+function dims(p){const s=rects(p).map(([c,l])=>rr(c,l)).join(' ou ')+' cm';
+  return p.formato==='L'?'Em L · corta até '+s:p.formato==='irr'?'Irregular · corta até '+s:'Corta até '+s}
+function photoUrl(p){return p.fotoId?'https://drive.google.com/thumbnail?id='+encodeURIComponent(p.fotoId)+'&sz=w800':''}
+
+function render(){
+  const disp=items.filter(p=>p.situacao==='disponivel');
+  $('sN').textContent=loaded?disp.length:'–';
+  const val=disp.reduce((s,p)=>s+area(p)*(p.custoM2||0),0);
+  $('sV').textContent=loaded?(val?brl(val):'—'):'–';
+  $('sR').textContent=loaded?items.filter(p=>p.situacao==='reservado').length:'–';
+  // listas de sugestão
+  const uniq=k=>[...new Set(items.map(p=>(p[k]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  const mats=[...new Set(['Ultracompacto','Porcelanato','Quartzo','Granito','Mármore',...uniq('material')])];
+  $('dlMat').innerHTML=mats.map(m=>`<option value="${esc(m)}">`).join('');
+  $('dlMarca').innerHTML=[...new Set(['Dekton','Neolith','Laminam',...uniq('marca')])].map(m=>`<option value="${esc(m)}">`).join('');
+  $('dlLocal').innerHTML=uniq('local').map(m=>`<option value="${esc(m)}">`).join('');
+  syncSelect('nMat',uniq('material'));
+  syncSelect('nEsp',[...new Set(items.map(p=>p.esp).filter(Boolean))].sort((a,b)=>a-b).map(String),v=>v+' mm');
+
+  const a=num($('nA').value),b=num($('nB').value),nm=$('nMat').value,ne=$('nEsp').value;
+  const finding=!!(a&&b);
+  const q=$('q').value.trim().toLowerCase();
+  let rows=items.filter(p=>{
+    if(finding){if(p.situacao!=='disponivel'||!fits(p,a,b))return false}
+    else if(filt&&p.situacao!==filt)return false;
+    if(nm&&(p.material||'')!==nm)return false;
+    if(ne&&String(p.esp)!==ne)return false;
+    if(q){const h=[p.codigo,p.material,p.cor,p.marca,p.local,p.obra,p.obs].join(' ').toLowerCase();if(!h.includes(q))return false}
+    return true});
+  rows.sort(finding?(x,y)=>area(x)-area(y):(x,y)=>String(x.codigo).localeCompare(String(y.codigo),'pt-BR',{numeric:true}));
+  const st=$('status');
+  if(!loaded){}else if(!items.length){st.style.display='';st.textContent='Nenhum quadrote cadastrado ainda. Toque em “+ Novo quadrote” para começar.'}
+  else if(!rows.length){st.style.display='';st.textContent=finding?'Nenhum quadrote disponível comporta essa medida. Vai precisar de chapa nova.':'Nada encontrado com esses filtros.'}
+  else{st.style.display=finding?'':'none';st.textContent=finding?`${rows.length} quadrote(s) servem para ${fmt(a,0)} × ${fmt(b,0)} cm:`:''}
+  $('list').innerHTML=rows.map(p=>{
+    const u=photoUrl(p);const bf=finding?bestFit(p,a,b):null;
+    return `<button class="card" data-id="${esc(p._id)}" type="button">
+      <span class="ph" ${u?`style="background-image:url('${esc(u)}')"`:''}>${u?'':'sem foto'}</span>
+      <span class="info">
+        <span class="top"><span class="code">${esc(p.codigo||'?')}</span><span class="pill p-${esc(p.situacao)}">${esc(SIT[p.situacao]||p.situacao)}</span></span>
+        <span class="mat">${esc([p.material,p.cor].filter(Boolean).join(' · ')||'Sem material')}</span>
+        <span class="dim">${esc(dims(p))}</span>${p.esp?`<span class="meta">${esc(p.esp)} mm</span>`:''}
+        <span class="meta">${esc([p.marca,p.local].filter(Boolean).join(' · '))}${p.obra&&p.situacao!=='disponivel'?` · ${esc(p.obra)}`:''}</span>
+        ${bf?`<span class="fit">Cabe no espaço de ${esc(rr(bf.c,bf.l))} cm · sobra ${esc(bf.left[0]>0&&bf.left[1]>0?rr(bf.left[0],bf.left[1])+' cm':'nada')}</span>`:''}
+      </span></button>`}).join('');
+}
+function syncSelect(id,vals,lab=v=>v){const s=$(id),cur=s.value;const html='<option value="">Qualquer</option>'+vals.map(v=>`<option value="${esc(v)}">${esc(lab(v))}</option>`).join('');if(s.dataset.h!==html){s.innerHTML=html;s.dataset.h=html;s.value=vals.includes(cur)?cur:''}}
+
+// filtros
+['nA','nB','q'].forEach(i=>$(i).addEventListener('input',render));
+['nMat','nEsp'].forEach(i=>$(i).addEventListener('change',render));
+$('nClear').addEventListener('click',()=>{$('nA').value='';$('nB').value='';$('nMat').value='';$('nEsp').value='';render()});
+$('chips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;filt=c.dataset.s;for(const b of $('chips').children)b.setAttribute('aria-pressed',b===c);render()});
+$('list').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)openForm(items.find(p=>p._id===c.dataset.id))});
+$('add').addEventListener('click',()=>openForm(null));
+
+// formulário
+const F={cod:'fCod',sit:'fSit',mat:'fMat',cor:'fCor',marca:'fMarca',esp:'fEsp',form:'fForm',comp:'fComp',larg:'fLarg',comp2:'fComp2',larg2:'fLarg2',local:'fLocal',custo:'fCusto',obra:'fObra',obs:'fObs'};
+function nextCode(){let m=0;for(const p of items){const r=/(\d+)\s*$/.exec(p.codigo||'');if(r)m=Math.max(m,+r[1])}return 'Q-'+String(m+1).padStart(3,'0')}
+function openForm(p){
+  editId=p?p._id:null;newPhoto=null;$('fErr').textContent='';$('fFile').value='';
+  $('fTitle').textContent=p?'Quadrote '+(p.codigo||''):'Novo quadrote';
+  $(F.cod).value=p?p.codigo||'':nextCode();$(F.sit).value=p?p.situacao||'disponivel':'disponivel';
+  $(F.mat).value=p?p.material||'':'Ultracompacto';$(F.cor).value=p?.cor||'';$(F.marca).value=p?.marca||'';
+  $(F.esp).value=p?.esp??'';$(F.form).value=p?.formato||'ret';$(F.comp).value=p?.comp??'';$(F.larg).value=p?.larg??'';
+  $(F.comp2).value=p?.comp2??'';$(F.larg2).value=p?.larg2??'';upForm();$(F.local).value=p?.local||'';
+  $(F.custo).value=p?.custoM2??'';$(F.obra).value=p?.obra||'';$(F.obs).value=p?.obs||'';
+  setPh(p?photoUrl(p):'');upArea();
+  const d=$('fDel');d.style.visibility=p?'visible':'hidden';d.classList.remove('sure');d.textContent='Excluir';
+  $('ov').classList.add('on');setTimeout(()=>$(p?F.sit:F.cor).focus(),30);
+}
+function closeForm(){$('ov').classList.remove('on');if(newPhoto?.url)URL.revokeObjectURL(newPhoto.url);newPhoto=null}
+function setPh(u){const ph=$('fPh');ph.style.backgroundImage=u?`url('${u}')`:'';ph.textContent=u?'':'sem foto'}
+function upArea(){const fo=$(F.form).value;const a=area({formato:fo,comp:num($(F.comp).value),larg:num($(F.larg).value),comp2:num($(F.comp2).value),larg2:num($(F.larg2).value)});
+  const p={formato:fo,comp:num($(F.comp).value),larg:num($(F.larg).value),comp2:num($(F.comp2).value),larg2:num($(F.larg2).value)};
+  $('fArea').textContent=(p.comp&&p.larg)?dims(p):'Espaço de corte: preencha as medidas'}
+function upForm(){const fo=$(F.form).value;$('lHelp').style.display=fo==='L'?'':'none';$('irrHelp').style.display=fo==='irr'?'':'none';
+  for(const e of document.querySelectorAll('.l2'))e.style.display=fo==='L'?'':'none';
+  $('lComp').textContent=fo==='L'?'A – comprimento total (cm)':fo==='irr'?'Retângulo útil – comprimento (cm)':'Comprimento (cm)';
+  $('lLarg').textContent=fo==='L'?'1 – largura do lado A (cm)':fo==='irr'?'Retângulo útil – largura (cm)':'Largura (cm)';upArea()}
+[F.comp,F.larg,F.comp2,F.larg2].forEach(i=>$(i).addEventListener('input',upArea));
+$(F.form).addEventListener('change',upForm);
+$('fCancel').addEventListener('click',closeForm);
+$('ov').addEventListener('click',e=>{if(e.target===$('ov'))closeForm()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('ov').classList.contains('on'))closeForm()});
+$('fFile').addEventListener('change',async()=>{
+  const f=$('fFile').files[0];if(!f)return;$('fErr').textContent='Preparando a foto…';
+  try{newPhoto={blob:await shrink(f)};newPhoto.url=URL.createObjectURL(newPhoto.blob);setPh(newPhoto.url);$('fErr').textContent=''}
+  catch{newPhoto=null;$('fErr').textContent='Não consegui abrir essa foto. Tente outra (JPG ou PNG).'}
+});
+function shrink(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);
+  img.onload=()=>{const k=Math.min(1,1400/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(),'image/jpeg',.82)};
+  img.onerror=()=>{URL.revokeObjectURL(u);rej()};img.src=u})}
+
+$('form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const comp=num($(F.comp).value),larg=num($(F.larg).value),cod=$(F.cod).value.trim();
+  if(!cod){$('fErr').textContent='Coloque um código para a peça.';return}
+  if(!comp||!larg){$('fErr').textContent='Informe comprimento e largura em centímetros.';return}
+  const formato=$(F.form).value,comp2=num($(F.comp2).value),larg2=num($(F.larg2).value);
+  if(formato==='L'&&(!comp2||!larg2)){$('fErr').textContent='Peça em L: informe também a altura total (B) e a largura do lado B.';return}
+  if(formato==='L'&&(larg>=comp2||larg2>=comp)){$('fErr').textContent='Confira as medidas do L: as larguras 1 e 2 devem ser menores que os comprimentos A e B.';return}
+  if(items.some(p=>p._id!==editId&&(p.codigo||'').toLowerCase()===cod.toLowerCase())){$('fErr').textContent='Já existe uma peça com o código '+cod+'.';return}
+  const old=editId?items.find(p=>p._id===editId):null;
+  const body={codigo:cod,situacao:$(F.sit).value,material:$(F.mat).value.trim(),cor:$(F.cor).value.trim(),marca:$(F.marca).value.trim(),
+    esp:num($(F.esp).value),formato,comp,larg,comp2:formato==='L'?comp2:null,larg2:formato==='L'?larg2:null,local:$(F.local).value.trim(),custoM2:num($(F.custo).value),obra:$(F.obra).value.trim(),obs:$(F.obs).value.trim(),
+    fotoId:old?.fotoId||null,criadoEm:old?.criadoEm||Date.now(),atualizadoEm:Date.now()};
+  const btn=$('fSave');btn.disabled=true;$('fErr').textContent='Salvando…';
+  try{
+    if(editId)body.id=editId;
+    const foto=newPhoto?await blobToB64(newPhoto.blob):null;
+    if(foto)$('fErr').textContent='Enviando a foto…';
+    const res=await apiPost({acao:'salvar',item:body,foto});
+    if(!res.ok){if(res.erro==='senha'){showLogin('A senha mudou. Digite a nova senha.');return}throw new Error(res.erro)}
+    const it=norm(res.item);const i=items.findIndex(p=>p._id===it._id);if(i>=0)items[i]=it;else items.push(it);
+    closeForm();render();load();
+  }catch(err){$('fErr').textContent='Não foi possível salvar. Verifique a internet e tente de novo.'+(err?.message?' ('+err.message+')':'')}
+  finally{btn.disabled=false}
+});
+$('fDel').addEventListener('click',async()=>{
+  const d=$('fDel');if(!d.classList.contains('sure')){d.classList.add('sure');d.textContent='Toque de novo para excluir';return}
+  try{const res=await apiPost({acao:'excluir',id:editId});if(!res.ok)throw new Error(res.erro);
+    items=items.filter(p=>p._id!==editId);closeForm();render()}catch(err){$('fErr').textContent='Não foi possível excluir. Verifique a internet.'}
+});
+
+// conexão
+async function load(){
+  const pw=senha();if(!pw){showLogin();return}
+  if(busy)return;busy=true;
+  try{const res=await apiGet(pw);
+    if(!res.ok){if(res.erro==='senha'){showLogin('Senha incorreta.');}return}
+    items=(res.itens||[]).map(norm);loaded=true;
+    $('sync').textContent='Atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});render()}
+  catch{const st=$('status');st.style.display='';st.textContent=loaded?'Sem conexão: mostrando os dados da última atualização.':'Não consegui carregar o estoque. Verifique a internet e toque em “Atualizar”.'}
+  finally{busy=false}
+}
+function showLogin(msg){setSenha('');$('lErr').textContent=msg||'';$('login').classList.add('on');setTimeout(()=>$('lPass').focus(),30)}
+$('lForm').addEventListener('submit',async e=>{e.preventDefault();const pw=$('lPass').value.trim();if(!pw)return;
+  $('lBtn').disabled=true;$('lErr').textContent='Conferindo…';
+  try{const res=await apiGet(pw);if(res.ok){setSenha(pw);$('login').classList.remove('on');$('lPass').value='';items=(res.itens||[]).map(norm);loaded=true;render();load()}
+    else $('lErr').textContent='Senha incorreta.'}
+  catch{$('lErr').textContent='Sem conexão com a internet. Tente de novo.'}
+  finally{$('lBtn').disabled=false}});
+$('logout').addEventListener('click',()=>showLogin());
+$('refresh').addEventListener('click',load);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+setInterval(()=>{if(!document.hidden&&!$('ov').classList.contains('on'))load()},60000);
+render();load();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
